@@ -345,10 +345,13 @@ class TestStripScriptPython:
 
 
 def _encoded_command(content: str) -> str:
+    """The -EncodedCommand of the side-by-side strip script (install.bat has others)."""
     for line in content.splitlines():
         if "-EncodedCommand" in line:
-            return line.split("-EncodedCommand", 1)[1].strip()
-    raise AssertionError("no -EncodedCommand in install.bat")
+            encoded = line.split("-EncodedCommand", 1)[1].strip()
+            if "settings.json" in base64.b64decode(encoded).decode("utf-16-le"):
+                return encoded
+    raise AssertionError("no strip-script -EncodedCommand in install.bat")
 
 
 class TestWindowsInstaller:

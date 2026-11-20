@@ -87,6 +87,7 @@ chmod 755 "$PAYLOAD"/otel-helper-macos-* 2>/dev/null || true
 MANUAL_SUFFIX=" (manual install: run install.sh first; not for MDM)"
 sed -e "s|__CCWB_HOME__/claude-code-with-bedrock/websearch-headers|$PREFIX/shims/websearch-headers|g" \
     -e "s|__CCWB_HOME__/claude-code-with-bedrock/cowork-credential-helper.sh|$PREFIX/shims/cowork-credential-helper|g" \
+    -e "s|__CCWB_HOME__/claude-code-with-bedrock/cowork-otel-headers|$PREFIX/shims/cowork-otel-headers|g" \
     -e "s|$MANUAL_SUFFIX</string>|</string>|g" \
     -e "s|<string>Claude Cowork with Amazon Bedrock</string>|<string>Claude Cowork with Amazon Bedrock (Jamf $VERSION)</string>|" \
     "$DIST/cowork-3p.mobileconfig" > "$OUT/cowork-3p-jamf.mobileconfig"

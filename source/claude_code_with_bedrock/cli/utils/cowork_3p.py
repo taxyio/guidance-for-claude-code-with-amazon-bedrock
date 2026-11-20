@@ -343,6 +343,15 @@ def add_monitoring_config(mdm_config: dict, profile, console: Console) -> None:
         if cowork_token:
             mdm_config["otlpHeaders"] = json.dumps({"X-Cowork-Token": cowork_token})
             console.print("[dim]CoWork auth token configured for ALB bypass[/dim]")
+
+        # Per-user identity on Desktop telemetry: the helper prints otel-helper's
+        # x-user-email / x-user-id / ... headers (plus X-Cowork-Token), which the
+        # collector maps to user.email / user_email. Without it Desktop events and
+        # metrics only carry the macOS account name. OIDC only (needs the id_token).
+        auth_type = getattr(profile, "effective_auth_type", getattr(profile, "auth_type", "oidc"))
+        if auth_type == "oidc":
+            mdm_config["otlpHeadersHelper"] = COWORK_OTEL_HEADERS_HELPER_PLACEHOLDER
+            console.print("[dim]CoWork telemetry identity via otlpHeadersHelper (cowork-otel-headers)[/dim]")
     else:
         console.print(
             "[yellow]⚠ Could not resolve monitoring endpoint for CoWork telemetry.[/yellow]\n"
@@ -351,6 +360,11 @@ def add_monitoring_config(mdm_config: dict, profile, console: Console) -> None:
 
 
 WEBSEARCH_MCP_SERVER_NAME = "agentcore-websearch"
+
+# Claude Desktop otlpHeadersHelper: installed next to otel-helper by ccwb package;
+# resolved per OS like the web search headersHelper (see _mdm_keys_resolved).
+COWORK_OTEL_HEADERS_HELPER_NAME = "cowork-otel-headers"
+COWORK_OTEL_HEADERS_HELPER_PLACEHOLDER = "__COWORK_OTEL_HEADERS_HELPER__"
 
 # Filename of the headersHelper the installer drops next to the credential-process
 # binary (in ~/claude-code-with-bedrock/). It prints
@@ -546,7 +560,18 @@ def _mdm_keys_resolved(config: dict, helper_path: str) -> dict:
     if isinstance(raw, str) and WEBSEARCH_HEADERS_HELPER_PLACEHOLDER in raw:
         keys = dict(keys)
         keys["managedMcpServers"] = raw.replace(WEBSEARCH_HEADERS_HELPER_PLACEHOLDER, helper_path)
+    if keys.get("otlpHeadersHelper") == COWORK_OTEL_HEADERS_HELPER_PLACEHOLDER:
+        # Same directory and extension as this OS's default headers helper.
+        keys = dict(keys)
+        keys["otlpHeadersHelper"] = _default_helper_path(helper_path).replace(
+            WEBSEARCH_HEADERS_HELPER_NAME, COWORK_OTEL_HEADERS_HELPER_NAME
+        )
     return keys
+
+
+def _default_helper_path(helper_path: str) -> str:
+    """The per-OS default web search helper path matching ``helper_path``'s OS."""
+    return WEBSEARCH_HEADERS_HELPER_WINDOWS if helper_path.endswith(".cmd") else WEBSEARCH_HEADERS_HELPER_POSIX
 
 
 def generate_json(output_dir: Path, mdm_config: dict) -> Path:

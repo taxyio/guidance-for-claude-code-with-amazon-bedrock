@@ -35,6 +35,8 @@ from claude_code_with_bedrock.cli.utils.connectors import (
     windows_connectors_block,
 )
 from claude_code_with_bedrock.cli.utils.cowork_3p import MANUAL_INSTALL_SUFFIX
+from claude_code_with_bedrock.cli.utils.cowork_telemetry import bash_block as cowork_telemetry_bash_block
+from claude_code_with_bedrock.cli.utils.cowork_telemetry import windows_block as cowork_telemetry_windows_block
 from claude_code_with_bedrock.cli.utils.display import display_configuration_info
 from claude_code_with_bedrock.cli.utils.helpers import get_codebuild_region
 from claude_code_with_bedrock.cli.validators import validate_profile_for_packaging
@@ -3210,7 +3212,7 @@ chmod +x "$ACTUAL_HOME/claude-code-with-bedrock/credential-process"
 if [ -n "$SUDO_USER" ]; then
     chown -R "$ACTUAL_USER" "$ACTUAL_HOME/claude-code-with-bedrock"
 fi
-{websearch_helper_block}
+{websearch_helper_block}{cowork_telemetry_bash_block(profile)}
 # Resolve __CCWB_HOME__ to the real home in the CoWork MDM files. Claude Desktop
 # on macOS does NOT expand ~ or env vars in MDM string values, and the
 # .mobileconfig is generated centrally, so the absolute paths (headersHelper,
@@ -3700,7 +3702,7 @@ if %errorlevel% neq 0 (
     pause
     exit /b 1
 )
-{windows_websearch_block}
+{windows_websearch_block}{cowork_telemetry_windows_block(profile)}
 REM Copy OTEL helper if it exists with renamed target
 if exist "otel-helper-windows.exe" (
     echo Copying OTEL helper...

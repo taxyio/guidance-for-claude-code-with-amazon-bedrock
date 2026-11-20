@@ -125,10 +125,46 @@ the auth type:
   resolver, so a single static identity is baked into the collector config at
   package time; all telemetry is attributed to that one identity.
 
+**Claude Desktop** sends the same headers through the `otlpHeadersHelper` MDM key.
+`ccwb package` points it at `cowork-otel-headers`, installed next to `otel-helper`
+(OIDC and central monitoring only). The helper prints `otel-helper`'s `x-user-*`
+headers plus `X-Cowork-Token`. It drops `authorization`, so the Entra token is
+never sent to the collector. Without it, Desktop usage carries only the macOS
+account name (`enduser.id`). Older packages, and Desktop versions before the key
+existed, behave that way.
+
 Note: richer OTEL dimensions (department, team, project) come from JWT claims and
 are only populated for OIDC. IDC attributes `user.email` only. See
 [Cost Attribution](COST_ATTRIBUTION.md#idc-limitation) for the CUR/ABAC path to
 per-user team/department breakdowns under IDC.
+
+### Retention and Grafana
+
+`/aws/claude-code/metrics` stores an EMF record for every OTLP metric that Claude
+Code and Claude Desktop export, including `claude_code.token.usage` and
+`claude_code.cost.usage` with `user.email`, `model` and `service.name`. These
+records are per-interval increments, so Logs Insights sums over them are exact
+per-user, per-model totals. Retention defaults to 30 days. To keep more history,
+set `monitoring_config.metrics_log_retention_days` in the profile (for example
+`400`) and run `ccwb deploy monitoring`. Only the log group changes; the
+collector is not redeployed.
+
+For an external Grafana, deploy `deployment/infrastructure/grafana-readonly.yaml`.
+It creates an IAM user that can only assume a read-only role, using an external
+ID. The role can read CloudWatch metrics (including PromQL) and run Logs Insights
+on the Claude log groups.
+
+```bash
+aws cloudformation deploy --stack-name <pool>-grafana-readonly \
+  --template-file deployment/infrastructure/grafana-readonly.yaml \
+  --capabilities CAPABILITY_NAMED_IAM --parameter-overrides ExternalId=<random>
+aws iam create-access-key --user-name <pool>-grafana-readonly-user
+```
+
+In Grafana, add a CloudWatch data source with **Access & secret key**, the
+role's **Assume Role ARN**, the **External ID**, and the default region. The
+data source's PromQL query type needs Grafana 12.x / CloudWatch plugin 12.10 or
+later. Logs Insights queries also work in older versions.
 
 ### Tracking deployed package versions (`settings_version`)
 

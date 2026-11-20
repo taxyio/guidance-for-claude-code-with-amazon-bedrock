@@ -1194,6 +1194,11 @@ class DeployCommand(Command):
                         if subnet_ids:
                             params.append(f"SubnetIds={subnet_ids}")
 
+                # Optional: keep the EMF metrics log group longer (dashboard history).
+                retention = (getattr(profile, "monitoring_config", None) or {}).get("metrics_log_retention_days")
+                if retention:
+                    params.append(f"MetricsLogRetentionDays={int(retention)}")
+
                 # Add HTTPS domain parameters if configured
                 monitoring_config = getattr(profile, "monitoring_config", {})
                 if monitoring_config.get("custom_domain"):

@@ -277,6 +277,7 @@ The full set of MDM configuration keys is documented in the [official Anthropic 
 | `otlpEndpoint` | string | OTLP collector URL for observability export |
 | `otlpProtocol` | string | OTLP protocol (`http/protobuf`, `http/json`, or `grpc`) |
 | `otlpHeaders` | string | Headers for OTLP requests |
+| `otlpHeadersHelper` | string | Script whose JSON output supplies OTLP headers. `ccwb package` sets it to `cowork-otel-headers` so Desktop telemetry carries the user's identity (see [MONITORING.md](MONITORING.md#per-user-attribution-useremail)) |
 
 ### Workspace and Usage Caps
 
