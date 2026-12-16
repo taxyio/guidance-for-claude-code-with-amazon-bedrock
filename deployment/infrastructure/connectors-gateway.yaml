@@ -133,10 +133,16 @@ Resources:
       ProtocolConfiguration:
         Mcp:
           # 2025-11-25 is required for URL elicitation (consent links).
+          # 2026-07-28 (stateless, multi round-trip requests): targets such as Google's
+          # Gmail MCP server speak it and elicit during reads; the gateway cannot pass
+          # such an elicitation to a client that negotiated an older version, so the
+          # call fails ("requires interactive input (elicitation) ... pre-2026-07-28
+          # MCP client"). Clients that support 2026-07-28 (Claude Code 2.1.3xx) use it.
           SupportedVersions:
             - '2025-03-26'
             - '2025-06-18'
             - '2025-11-25'
+            - '2026-07-28'
           SessionConfiguration:
             SessionTimeoutInSeconds: 3600
           StreamingConfiguration:

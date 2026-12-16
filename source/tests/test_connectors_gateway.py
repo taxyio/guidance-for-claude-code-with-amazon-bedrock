@@ -484,7 +484,12 @@ class TestTemplates:
         r = t["Resources"]
         gw = r["Gateway"]["Properties"]
         assert gw["AuthorizerType"] == "CUSTOM_JWT"
-        assert "2025-11-25" in gw["ProtocolConfiguration"]["Mcp"]["SupportedVersions"]  # URL elicitation
+        versions = gw["ProtocolConfiguration"]["Mcp"]["SupportedVersions"]
+        assert "2025-11-25" in versions  # URL elicitation (consent links) for session-based clients
+        # Regression: Google's Gmail MCP server speaks 2026-07-28 and elicits during reads; without
+        # this version the gateway failed get_thread / search_threads ("requires interactive input
+        # (elicitation) ... pre-2026-07-28 MCP client"). Claude Code negotiates 2026-07-28 when offered.
+        assert "2026-07-28" in versions
         idp = r["PortalIdpProvider"]["Properties"]["Oauth2ProviderConfigInput"]["CustomOauth2ProviderConfig"]
         assert idp["ClientSecretSource"] == "EXTERNAL" and "ClientSecret" not in idp
         assert r["ConsentPortal"]["Properties"]["Sources"][0]["Type"] == "agentcore-gateway"

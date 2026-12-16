@@ -109,6 +109,10 @@ Gateway connector keys:
 
 Re-running `ccwb deploy connectors` updates changed connectors and removes stacks for connectors you deleted from the profile. `ccwb destroy connectors` removes everything.
 
+### MCP protocol versions
+
+The gateway offers MCP `2025-03-26` through `2026-07-28`. `2026-07-28` is required for targets that ask the user questions mid-call (elicitation) in the 2026-07-28 style, such as Google's Gmail server for `get_thread` and detailed `search_threads`. If the gateway doesn't offer it, a client that negotiated an older version gets "This tool requires interactive input (elicitation), which this gateway does not support for a pre-2026-07-28 MCP client calling an MCP 2026-07-28 target". Claude Code 2.1.3xx negotiates `2026-07-28`; after a gateway update, users run `/mcp` and reconnect `connectors`.
+
 ### Tool schemas
 
 With per-user OAuth, the gateway cannot list a vendor's tools by itself. Each target is therefore created with its tool list up front, stored in S3. As a result, creating or updating a connector needs no admin sign-in.
