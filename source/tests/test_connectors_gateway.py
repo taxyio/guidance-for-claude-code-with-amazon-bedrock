@@ -388,6 +388,20 @@ class TestDeployHelpers:
         data = load_tool_schema(c, REPO)
         assert json.loads(data)["tools"]
 
+    def test_gmail_schema_uploaded_without_output_schemas(self):
+        """Regression: Claude Code rejected Gmail get_thread / get_message results that came back
+        after an elicitation round without structuredContent ('has an output schema but did not
+        return structured content'). The uploaded schema no longer declares output schemas."""
+        (gmail,) = resolve_gateway_connectors(_profile([_gw("google-gmail")]))
+        assert gmail.strip_output_schema
+        tools = json.loads(load_tool_schema(gmail, REPO))["tools"]
+        assert tools and not any("outputSchema" in t for t in tools)
+        assert all("inputSchema" in t for t in tools)
+        raw = json.loads((REPO / "deployment/infrastructure/connector-tool-schemas/google-gmail.json").read_text())
+        assert any("outputSchema" in t for t in raw["tools"])  # the captured file stays as Google serves it
+        (drive,) = resolve_gateway_connectors(_profile([_gw("google-drive")]))
+        assert not drive.strip_output_schema
+
     def test_schema_key_changes_with_content(self):
         (c,) = resolve_gateway_connectors(_profile([_gw()]))
         assert schema_key(c, b"a") != schema_key(c, b"b")

@@ -174,6 +174,11 @@ GATEWAY_PRESETS: dict[str, dict] = {
         "scopes": ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/gmail.drafts"],
         "auth_params": {"access_type": "offline", "prompt": "consent"},
         "tool_schema": "google-gmail.json",
+        # get_thread / get_message results after an elicitation round arrive without
+        # structuredContent; with an outputSchema declared, Claude Code rejects them
+        # ("has an output schema but did not return structured content"). The text
+        # content carries the same JSON.
+        "strip_output_schema": True,
     },
     "taxy-workspace": {
         "description": "Taxy Workspace",
@@ -239,6 +244,10 @@ class GatewayConnector:
     auth_params: tuple[tuple[str, str], ...] = ()
     tool_schema: str = ""  # bundled file name or absolute/relative path
     client_auth_method: str = "CLIENT_SECRET_POST"
+    # Drop outputSchema from the advertised tools. Clients (Claude Code) reject a result
+    # without structuredContent when the tool declares an output schema; Gmail results
+    # that come back after an elicitation round reach them without it.
+    strip_output_schema: bool = False
 
 
 class ConnectorConfigError(ValueError):
@@ -378,6 +387,7 @@ def _parse_gateway(item: dict) -> GatewayConnector:
         auth_params=tuple(sorted((str(k), str(v)) for k, v in auth_params.items())),
         tool_schema=tool_schema,
         client_auth_method=method,
+        strip_output_schema=bool(merged.get("strip_output_schema", False)),
     )
 
 

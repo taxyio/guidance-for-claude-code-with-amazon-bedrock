@@ -86,6 +86,10 @@ def load_tool_schema(connector: GatewayConnector, project_root: Path) -> bytes:
     tools = parsed.get("tools") if isinstance(parsed, dict) else None
     if not isinstance(tools, list) or not tools or not all(isinstance(t, dict) and t.get("name") for t in tools):
         raise ConnectorConfigError(f"Tool schema for '{connector.name}' must be {{\"tools\": [...]}} with named tools")
+    if connector.strip_output_schema:
+        for t in tools:
+            t.pop("outputSchema", None)
+        data = json.dumps({**parsed, "tools": tools}, ensure_ascii=False).encode()
     return data
 
 
