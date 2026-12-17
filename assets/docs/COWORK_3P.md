@@ -264,7 +264,7 @@ The full set of MDM configuration keys is documented in the [official Anthropic 
 | `isDesktopExtensionDirectoryEnabled` | boolean | Show the Anthropic extension directory |
 | `isDesktopExtensionSignatureRequired` | boolean | Require signed desktop extensions |
 | `isLocalDevMcpEnabled` | boolean | Permit user-added local MCP servers |
-| `managedMcpServers` | string | JSON array of managed MCP server configs |
+| `managedMcpServers` | string | JSON array of managed MCP server configs (connectors from the profile are added automatically — see [CONNECTORS.md](CONNECTORS.md)) |
 | `disabledBuiltinTools` | string | JSON array of tool names to disable |
 
 ### Telemetry
@@ -277,6 +277,7 @@ The full set of MDM configuration keys is documented in the [official Anthropic 
 | `otlpEndpoint` | string | OTLP collector URL for observability export |
 | `otlpProtocol` | string | OTLP protocol (`http/protobuf`, `http/json`, or `grpc`) |
 | `otlpHeaders` | string | Headers for OTLP requests |
+| `otlpHeadersHelper` | string | Script whose JSON output supplies OTLP headers. `ccwb package` sets it to `cowork-otel-headers` so Desktop telemetry carries the user's identity (see [MONITORING.md](MONITORING.md#per-user-attribution-useremail)) |
 
 ### Workspace and Usage Caps
 

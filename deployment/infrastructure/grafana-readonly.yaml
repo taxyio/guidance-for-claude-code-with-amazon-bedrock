@@ -1,0 +1,98 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Read-only access for an external Grafana (Grafana's CloudWatch data source) to
+  the Claude Code / Claude Desktop telemetry: CloudWatch metrics (including PromQL
+  on OTLP metrics) and Logs Insights on the Claude log groups. Grafana signs in as
+  an IAM user that can do nothing except assume the read-only role with the
+  external ID. Create the user's access key outside CloudFormation
+  (aws iam create-access-key) so the secret never appears in stack outputs.
+
+Parameters:
+  ExternalId:
+    Type: String
+    MinLength: 16
+    NoEcho: true
+    Description: >-
+      Shared secret Grafana sends when assuming the role (data source "External ID").
+  CoworkLogGroup:
+    Type: String
+    Default: /aws/claude-cowork/events
+    Description: Claude Desktop (Cowork) events log group (Logs Insights).
+  ClaudeCodeLogGroup:
+    Type: String
+    Default: /aws/claude-code/metrics
+    Description: Claude Code telemetry log group (Logs Insights).
+
+Resources:
+  GrafanaUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: !Sub '${AWS::StackName}-user'
+      Policies:
+        - PolicyName: assume-readonly-role
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sts:AssumeRole
+                Resource: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${AWS::StackName}-role'
+
+  GrafanaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${AWS::StackName}-role'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !GetAtt GrafanaUser.Arn
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: claude-telemetry-readonly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Metrics (classic + PromQL on OTLP metrics). These actions do not
+              # support resource-level permissions.
+              - Sid: Metrics
+                Effect: Allow
+                Action:
+                  - cloudwatch:GetMetricData
+                  - cloudwatch:ListMetrics
+                  - cloudwatch:GetMetricStatistics
+                  - cloudwatch:DescribeAlarmsForMetric
+                Resource: '*'
+              # Data source health check and log group picker.
+              - Sid: Discovery
+                Effect: Allow
+                Action:
+                  - logs:DescribeLogGroups
+                  - ec2:DescribeRegions
+                Resource: '*'
+              - Sid: LogsInsightsOnClaudeLogGroups
+                Effect: Allow
+                Action:
+                  - logs:StartQuery
+                  - logs:GetLogGroupFields
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${CoworkLogGroup}:*'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${ClaudeCodeLogGroup}:*'
+              # Query results / cancellation are not scoped to log groups.
+              - Sid: LogsInsightsResults
+                Effect: Allow
+                Action:
+                  - logs:GetQueryResults
+                  - logs:StopQuery
+                Resource: '*'
+
+Outputs:
+  UserName:
+    Value: !Ref GrafanaUser
+  RoleArn:
+    Description: Grafana CloudWatch data source -> "Assume Role ARN".
+    Value: !GetAtt GrafanaRole.Arn
